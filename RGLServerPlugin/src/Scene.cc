@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+#include <cstring>
+
 #include <gz/sim/components/CustomSensor.hh>
 #include <gz/sim/components/Link.hh>
 #include <gz/sim/components/SystemPluginInfo.hh>
@@ -132,6 +134,7 @@ bool RGLServerPluginManager::RemoveEntityFromRGLCb(
         gzerr << "Failed to remove mesh from entity (" << entity << ") in RGL.\n";
     }
     entitiesInRgl.erase(entity);
+    lastTransforms.erase(entity);
     return true;
 }
 
@@ -160,6 +163,13 @@ void RGLServerPluginManager::UpdateRGLEntityTransforms(const gz::sim::EntityComp
 {
     for (auto entity: entitiesInRgl) {
         rgl_mat3x4f rglMatrix = FindWorldPoseInRglMatrix(entity.first, ecm);
+        // Static scenery keeps its pose; re-sending it every step makes RGL redo work for the whole scene
+        auto last = lastTransforms.find(entity.first);
+        if (last != lastTransforms.end() &&
+            std::memcmp(&last->second, &rglMatrix, sizeof(rgl_mat3x4f)) == 0) {
+            continue;
+        }
+        lastTransforms[entity.first] = rglMatrix;
         if (!CheckRGL(rgl_entity_set_transform(entity.second.first, &rglMatrix))) {
             gzerr << "Failed to update transform for entity (" << entity.first << ").\n";
         }

@@ -60,6 +60,9 @@ private:
     // contains pointers to all entities that were loaded to rgl (as well as to their meshes)
     std::unordered_map<gz::sim::Entity, std::pair<rgl_entity_t, rgl_mesh_t>> entitiesInRgl;
 
+    // Last transform sent to RGL per entity, to skip unchanged ones
+    std::unordered_map<gz::sim::Entity, rgl_mat3x4f> lastTransforms;
+
     // whether to ignore entities attached to the same link as the lidar
     bool doIgnoreEntitiesInLidarLink{true};
 
